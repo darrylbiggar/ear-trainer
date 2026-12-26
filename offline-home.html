@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173a45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Music Practice">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./pwa-icon-192.png">
+<link rel="icon" href="./pwa-icon-192.png">
+<title>Accordion Music Practice — offline apps</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color-scheme:light;--ink:#1a3440;--muted:#526b72;--teal:#17676e;--line:#d6e3e5;--bg:#f5f7f7;--card:#fff;--good:#176b53;--bad:#944235}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);line-height:1.45}
+header{background:#173a45;color:#fff;padding:25px 18px 28px}header .inner{max-width:760px;margin:auto}
+.eyebrow{font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:#a3d6d5;font-weight:800}
+h1{font-size:clamp(1.65rem,4.8vw,2.45rem);line-height:1.13;letter-spacing:-.03em;margin:9px 0}header p{color:#d1e0e1;margin:4px 0 0;max-width:600px}
+main{max-width:760px;margin:auto;padding:20px 16px 70px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:19px;margin-bottom:16px}
+h2{font-size:1.1rem;margin:0 0 8px}h3{margin:0 0 3px;font-size:1.01rem}p{margin:7px 0 12px}
+.muted{color:var(--muted);font-size:.91rem}.small{font-size:.84rem}.status{font-size:.93rem;min-height:24px;margin:12px 0;color:var(--muted)}.status.good{color:var(--good);font-weight:700}.status.bad{color:var(--bad);font-weight:650}
+button,.linkbtn{appearance:none;border:1px solid var(--teal);border-radius:11px;background:var(--teal);color:#fff;font:inherit;font-weight:730;cursor:pointer;min-height:46px;padding:11px 16px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover:not(:disabled),.linkbtn:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:wait}button:focus-visible,.linkbtn:focus-visible,a:focus-visible{outline:3px solid #edb85c;outline-offset:3px}
+button.secondary{border-color:var(--line);background:#fff;color:var(--ink)}
+.progress{width:100%;height:10px;border-radius:999px;overflow:hidden;background:#e5eded;display:block;margin:10px 0 6px}.progress>span{display:block;background:#208b81;height:100%;width:0;transition:width .16s ease}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}.check{padding:7px 9px;background:#edf3f4;border-radius:8px;font-size:.84rem;color:#36565e;font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.app{border:1px solid var(--line);border-radius:13px;padding:15px;display:flex;flex-direction:column;gap:8px;min-width:0}.app p{font-size:.88rem;color:var(--muted);margin:0;flex:1}.app .linkbtn{width:100%;margin-top:8px}
+.guide{padding-left:21px;color:var(--muted)}.guide li{margin:6px 0}.warn{color:var(--bad);font-size:.85rem}
+#workspace{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column}
+#workspace[hidden]{display:none}.workspace-bar{background:#173a45;color:#fff;display:flex;gap:11px;align-items:center;justify-content:space-between;padding:calc(7px + env(safe-area-inset-top)) 12px 7px;min-height:57px}
+.workspace-bar button{background:#fff;color:#173a45;min-height:40px;padding:7px 12px;border:0}.workspace-bar strong{font-size:.89rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#workspaceFrame{border:0;flex:1;min-height:0;width:100%;background:#fff}
+@media(max-width:540px){.grid{grid-template-columns:1fr}header{padding:22px 16px}main{padding:15px 12px 40px}.card{padding:16px}.app{padding:13px}}
+@media(prefers-reduced-motion:reduce){.progress>span{transition:none}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#edf4f3;--muted:#b5c7c9;--line:#465e63;--bg:#132329;--card:#203339;--teal:#286f72;--good:#a2e5bd;--bad:#f1b2a3}.check{background:#30494e;color:#e0f3f0}.progress{background:#344c51}button.secondary{background:#203339;color:#edf4f3}}
+</style>
+</head>
+<body>
+<header><div class="inner"><div class="eyebrow">Your music practice apps</div><h1>Accordion Music Practice</h1><p>Four familiar training tools, available without mobile coverage after a one-time download.</p></div></header>
+<main id="home">
+<section class="card" aria-labelledby="offline-heading">
+  <h2 id="offline-heading">Prepare for offline use</h2>
+  <p class="muted">Connect to Wi-Fi and save the app pages and the Salamander Grand Piano recordings. The recordings are downloaded from their original source and stored on this device.</p>
+  <button id="saveBtn" type="button" disabled>Download for offline use</button>
+  <div id="progress" class="progress" role="progressbar" aria-label="Offline download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressBar"></span></div>
+  <div id="offlineStatus" class="status" aria-live="polite">Checking offline support…</div>
+  <div class="checks"><span id="pagesCount" class="check">Apps: checking</span><span id="pianoCount" class="check">Piano: checking</span><span id="engineCount" class="check">Audio engine: checking</span></div>
+  <p class="muted small" style="margin-top:12px">You can use the apps with their built-in synthesiser even if the recorded piano files cannot all be downloaded. Press the button again when online to update the stored files.</p>
+</section>
+<section class="card" aria-labelledby="apps-heading">
+  <h2 id="apps-heading">Choose an app</h2>
+  <div class="grid">
+    <article class="app"><h3>Ear Trainer</h3><p>Intervals, chords and the original recognition exercises.</p><button type="button" class="linkbtn launch" data-file="index.html">Open Ear Trainer</button></article>
+    <article class="app"><h3>Musicianship Lab</h3><p>Chord progressions, a portable piano and melodic exercises.</p><button type="button" class="linkbtn launch" data-file="musicianship-lab.html">Open Musicianship Lab</button></article>
+    <article class="app"><h3>Chord Sheet Coach</h3><p>Roman numerals, Nashville numbers and chord transposition.</p><button type="button" class="linkbtn launch" data-file="chord-sheet-coach.html">Open Chord Sheet Coach</button></article>
+    <article class="app"><h3>Voice Ear Trainer</h3><p>Spoken-answer or listening-only interval and chord sessions.</p><button type="button" class="linkbtn launch" data-file="ear-trainer-voice.html">Open Voice Ear Trainer</button></article>
+  </div>
+</section>
+<section class="card"><h2>Add to your phone's home screen</h2>
+  <ol class="guide"><li>Open this page in Safari (iPhone) or Chrome (Android).</li><li>Choose <strong>Add to Home Screen</strong> or <strong>Install app</strong> from the browser menu.</li><li><strong>Open the new Music Practice icon while connected to Wi-Fi</strong>, and press <strong>Download for offline use</strong> inside that installed app.</li><li>Once it reports ready, turn on airplane mode and try opening the exercises. The phone may store installed apps separately from its normal browser.</li></ol>
+  <p class="muted small">This app saves audio files in your browser's storage, which the phone may clear if storage runs low. Voice-to-text recognition may still need an internet connection, depending on your device; the Voice Ear Trainer's listening-only mode is a better offline choice.</p>
+</section>
+<footer class="muted small">Salamander Grand Piano v3 recordings by Alexander Holm, CC BY 3.0. The existing app URLs and GitHub Pages repository remain unchanged.</footer>
+</main>
+<div id="workspace" hidden>
+  <div class="workspace-bar"><button id="backBtn" type="button">← All apps</button><strong id="openTitle">Music Practice</strong></div>
+  <iframe id="workspaceFrame" title="Selected music practice application" allow="microphone; autoplay"></iframe>
+</div>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const apps=[
+  ['index.html','Ear Trainer'],
+  ['musicianship-lab.html','Musicianship Lab'],
+  ['chord-sheet-coach.html','Chord Sheet Coach'],
+  ['ear-trainer-voice.html','Voice Ear Trainer']
+];
+const samples=['C3.mp3','Ds3.mp3','Fs3.mp3','A3.mp3','C4.mp3','Ds4.mp3','Fs4.mp3','A4.mp3','C5.mp3','Ds5.mp3','Fs5.mp3','A5.mp3','C6.mp3'];
+const PIANO='https://tonejs.github.io/audio/salamander/';
+const TONE='https://unpkg.com/tone@14.8.49/build/Tone.js';
+const PAGE_CACHE='accordion-practice-pages-v1';
+const SOUND_CACHE='accordion-practice-sounds-v1';
+const pageUrls=apps.map(([f])=>new URL('./'+f,location.href).href);
+const soundUrls=samples.map(f=>PIANO+f);
+const resources=[
+  ...pageUrls.map(url=>({url,group:'pages',mode:'same-origin'})),
+  ...soundUrls.map(url=>({url,group:'sounds',mode:'cors'})),
+  {url:TONE,group:'engine',mode:'no-cors'}
+];
+let downloading=false,installed=false;
+function status(message,kind=''){$('offlineStatus').className='status '+kind;$('offlineStatus').textContent=message;}
+function progress(n,total){const x=Math.round(100*n/total);$('progressBar').style.width=x+'%';$('progress').setAttribute('aria-valuenow',String(x));}
+async function checkCache(){
+  if(!('caches' in window))return;
+  const pages=await caches.open(PAGE_CACHE), sounds=await caches.open(SOUND_CACHE);
+  const counts={pages:0,sounds:0,engine:0};
+  for(const r of resources){const cached=await (r.group==='pages'?pages:sounds).match(r.url,{ignoreVary:true});if(cached)counts[r.group]++;}
+  $('pagesCount').textContent='Apps: '+counts.pages+'/'+pageUrls.length;
+  $('pianoCount').textContent='Piano: '+counts.sounds+'/'+soundUrls.length;
+  $('engineCount').textContent='Audio engine: '+(counts.engine?'saved':'not saved');
+  const complete=counts.pages===pageUrls.length&&counts.sounds===soundUrls.length&&counts.engine===1;
+  if(!downloading){
+    if(complete)status('✓ Everything is saved for offline use. Test it in airplane mode.','good');
+    else if(counts.pages===pageUrls.length)status('✓ All four apps saved. Download the piano recordings for their full sound offline.','good');
+    else status('Some resources are not saved yet. Connect to Wi-Fi and tap Download for offline use.');
+  }
+  return counts;
+}
+async function installWorker(){
+  if(!('serviceWorker' in navigator)||!('caches' in window)){
+    status('This browser does not support the offline features. Please use Safari or Chrome.','bad');return;
+  }
+  try{
+    await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller) {
+      await Promise.race([
+        new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),
+        new Promise(resolve => setTimeout(resolve,5000))
+      ]);
+    }
+    installed=true;
+    $('saveBtn').disabled=false;
+    await checkCache();
+    // The worker claims existing pages upon activation. No extra reload required.
+  }catch(err){
+    status('Offline setup failed: '+(err?.message||'unknown error')+'. Open from the GitHub Pages HTTPS link.','bad');
+  }
+}
+async function downloadOne(r){
+  const mode=r.mode==='no-cors'?'no-cors':r.mode==='cors'?'cors':'same-origin';
+  const request=new Request(r.url,{mode,cache:'reload',credentials:mode==='no-cors'?'omit':'same-origin'});
+  const ctl=new AbortController();
+  const timer=setTimeout(()=>ctl.abort(),25000);
+  let response;
+  try {response=await fetch(request,{signal:ctl.signal});}
+  finally{clearTimeout(timer)}
+  if(!response.ok&&response.type!=='opaque')throw new Error('HTTP '+response.status);
+  const cache=await caches.open(r.group==='pages'?PAGE_CACHE:SOUND_CACHE);
+  await cache.put(r.url,response.clone());
+}
+async function downloadPack(){
+  if(downloading||!installed)return;
+  downloading=true;
+  $('saveBtn').disabled=true;
+  const errors=[];let done=0;
+  progress(0,resources.length);
+  status('Downloading '+resources.length+' items… Please keep this app open on Wi-Fi.');
+  // Limit simultaneous downloads: more reliable on mobile data and Safari.
+  let next=0;
+  async function worker(){
+    while(next<resources.length){
+      const r=resources[next++];
+      try{await downloadOne(r);}catch(err){errors.push(r.url.split('/').pop()+': '+(err?.message||'download failed'));}
+      done++;
+      progress(done,resources.length);
+      status('Saved/checked '+done+' of '+resources.length+' resources'+(errors.length?' ('+errors.length+' failed)':'')+'…');
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  downloading=false;$('saveBtn').disabled=false;
+  await checkCache();
+  if(errors.length){
+    const info=errors.slice(0,3).join('; ');
+    status('Download incomplete ('+errors.length+' files). '+info+'. Try again while online.','bad');
+  }else status('✓ Offline pack downloaded: four apps, '+samples.length+' piano recordings and the audio engine. Test in airplane mode.','good');
+}
+function openApp(file){
+  if(!apps.some(a=>a[0]===file))return;
+  $('openTitle').textContent=apps.find(a=>a[0]===file)[1];
+  $('workspaceFrame').src='./'+file;
+  $('workspace').hidden=false;
+  document.body.style.overflow='hidden';
+  history.pushState({app:file},'',location.pathname+'?app='+encodeURIComponent(file));
+}
+function closeApp(){
+  $('workspace').hidden=true;
+  $('workspaceFrame').src='about:blank';
+  document.body.style.overflow='';
+}
+function handleLocation(){
+  const q=new URLSearchParams(location.search),file=q.get('app');
+  if(file&&apps.some(a=>a[0]===file)){
+    $('openTitle').textContent=apps.find(a=>a[0]===file)[1];
+    if($('workspaceFrame').getAttribute('src')!=='./'+file)$('workspaceFrame').src='./'+file;
+    $('workspace').hidden=false;document.body.style.overflow='hidden';
+  } else closeApp();
+}
+$('saveBtn').addEventListener('click',downloadPack);
+for(const b of document.querySelectorAll('.launch'))b.addEventListener('click',()=>openApp(b.dataset.file));
+$('backBtn').addEventListener('click',()=>{history.replaceState({},'',location.pathname);handleLocation();});
+window.addEventListener('popstate',handleLocation);
+handleLocation();
+installWorker();
+})();
+</script>
+</body>
+</html>
