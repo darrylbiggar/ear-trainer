@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ear Trainer — Triad Singing</title>
+<style>
+:root {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light dark}
+*{box-sizing:border-box}body{margin:0;background:#f4f4f6;color:#161616}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{margin:0 0 8px;font-size:2rem}.sub{color:#666;margin-bottom:20px}
+.card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.field{display:flex;flex-direction:column;gap:5px;margin:2px 4px 8px 0}
+label{font-weight:650}select,button{font:inherit;border-radius:10px;border:1px solid #ccc;padding:10px 12px}
+button{cursor:pointer;background:#fff;color:#111;min-height:44px}button.primary{background:#111;color:#fff;border-color:#111}
+button:disabled,select:disabled{opacity:.45;cursor:default}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}
+.choice{min-height:52px;text-align:center}.choice.correct{outline:3px solid #2f9e44}.choice.wrong{outline:3px solid #e03131}
+.status{min-height:30px;margin-top:12px;font-weight:700}.good{color:#2f9e44}.bad{color:#c92a2a}
+.sound-link{text-decoration:underline;cursor:pointer;font-weight:800}.sound-link:hover{opacity:.75}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f7f7f8;padding:12px;border-radius:12px;text-align:center}
+.stat b{display:block;font-size:1.4rem}.tiny{font-size:.9rem;color:#666}.skill-list{display:grid;gap:8px;margin-top:10px}
+.skill-row{display:grid;grid-template-columns:minmax(120px,1fr) 70px 90px;gap:8px;align-items:center;font-size:.95rem}
+.bar{height:8px;background:#e9ecef;border-radius:999px;overflow:hidden}.bar>span{display:block;height:100%;background:#495057}
+.details{margin-top:12px}.sing-panel{background:#f7f7f8;border-radius:12px;padding:14px;margin-top:14px}
+.sing-panel p{margin:0 0 10px;line-height:1.5}.note-answer{padding:9px 12px;margin-top:9px;border-radius:8px;background:#e6f2e9;color:#244d31;font-weight:600}
+.audio-note{margin:8px 0 0;font-size:.86rem;color:#666}
+[hidden]{display:none!important}
+@media(max-width:410px){.wrap{padding:16px 10px 32px}h1{font-size:1.65rem}.card{padding:14px}.stats{gap:5px}.stat{padding:10px 5px}.stat b{font-size:1.2rem}.skill-row{grid-template-columns:minmax(90px,1fr) 57px 70px}.row.actions button{flex:1 0 42%}}
+@media(prefers-color-scheme:dark){body{background:#141414;color:#eee}.card{background:#202020}.sub,.tiny,.audio-note{color:#aaa}button,select{background:#2a2a2a;color:#eee;border-color:#555}button.primary{background:#eee;color:#111;border-color:#eee}.stat,.sing-panel{background:#292929}.bar{background:#444}.note-answer{background:#243e2e;color:#b5e2c0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>Ear Trainer</h1>
+ <div class="sub">Interval and chord recognition, now with a <b>sing-the-chord-tones</b> exercise. Your scores are saved in this browser.</div>
+ <section class="card">
+  <div class="row">
+   <div class="field"><label for="mode">Exercise</label><select id="mode"><option value="interval">Intervals</option><option value="chord">Chords</option></select></div>
+   <div class="field"><label for="presentation">Presentation</label><select id="presentation"><option value="ascending">Ascending</option><option value="descending">Descending</option><option value="harmonic">Together</option></select></div>
+   <div class="field"><label for="rootMode">Starting notes</label><select id="rootMode"><option value="fixed">One note (C)</option><option value="small">Three notes (C, D, E)</option><option value="medium">Seven notes (C–B)</option><option value="full">Full random range</option><option value="auto" selected>Automatic progression</option></select></div>
+   <div class="field"><label for="chordLevel">Chord difficulty</label><select id="chordLevel"><option value="basic">Major / Minor</option><option value="triads">+ Diminished / Augmented</option><option value="sevenths">+ Sevenths</option><option value="full">Full range</option><option value="auto" selected>Automatic progression</option></select></div>
+   <div class="field"><label for="inversions">Triad position</label><select id="inversions"><option value="root" selected>Root only</option><option value="first">First inversion</option><option value="second">Second inversion</option><option value="random">Random inversions</option></select></div>
+  </div>
+  <div class="row actions" style="margin-top:14px">
+   <button class="primary" id="newBtn">New question</button>
+   <button id="replayBtn" disabled>Replay</button>
+   <button id="revealBtn" disabled>Reveal</button>
+   <button id="chartBtn">Show progress</button>
+   <button id="resetBtn">Reset stats</button>
+  </div>
+  <div id="status" class="status" aria-live="polite">Press “New question” to begin.</div>
+  <div id="choices" class="choices"></div>
+  <div id="singPanel" class="sing-panel" hidden>
+   <p><b>Sing the notes:</b> After hearing the chord, sing each note from lowest to highest. Then press <b>Hear notes separately</b> to compare your singing with the piano. The chord name and actual notes stay hidden until you answer or reveal.</p>
+   <div class="row"><button id="singBtn" disabled>♪ Hear notes separately</button><button id="againBtn" disabled>♪ Hear chord again</button></div>
+   <div id="noteAnswer" class="note-answer" hidden></div>
+   <p class="audio-note">Inversions change the lowest sounding note. Seventh chords remain in root position and play all four notes separately.</p>
+  </div>
+  <p id="audioMessage" class="audio-note" aria-live="polite">Uses Salamander Grand Piano samples when online; an electronic-piano fallback works if samples are unavailable.</p>
+ </section>
+ <section class="card">
+  <div class="stats">
+   <div class="stat"><b id="score">0</b><span class="tiny">Correct</span></div>
+   <div class="stat"><b id="asked">0</b><span class="tiny">Questions</span></div>
+   <div class="stat"><b id="pct">–</b><span class="tiny">Accuracy</span></div>
+   <div class="stat"><b id="streak">0</b><span class="tiny">Streak</span></div>
+  </div>
+  <details class="details"><summary>Skill estimates</summary><div id="skills" class="skill-list"></div><p class="tiny">Weaker items have a higher chance of appearing, while stronger items are revisited.</p></details>
+  <div id="chartPanel" hidden style="margin-top:16px"><div class="row" style="justify-content:space-between"><strong>Progress</strong><label class="tiny">Rolling window <select id="rollingWindow"><option value="10">10 questions</option><option value="20" selected>20 questions</option></select></label></div><canvas id="progressChart" width="700" height="260" style="width:100%;max-width:100%;margin-top:10px;border-radius:12px;background:#f7f7f8"></canvas><div id="chartEmpty" class="tiny">Answer some questions to see your progress.</div></div>
+ </section>
+ <section class="card tiny"><b>Using the new singing exercise</b><p>Set <b>Exercise → Chords</b> and <b>Chord difficulty → Major / Minor</b>. Choose root position first, then random inversions. Hear the chord, try to sing its notes low to high, and press <b>Hear notes separately</b> to check yourself. Press <b>Reveal</b> to see the chord name and exact piano keys. Playing the separated notes is a listening aid, not an automatic test of your singing accuracy.</p><p>Piano samples: Salamander Grand Piano v3 by Alexander Holm (CC BY 3.0).</p></section>
+</div>
+<script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
+<script>
+'use strict';
+const INTERVALS=[
+{name:'Unison',semi:0,tier:1},{name:'Minor 2nd',semi:1,tier:1},{name:'Major 2nd',semi:2,tier:1},
+{name:'Minor 3rd',semi:3,tier:1},{name:'Major 3rd',semi:4,tier:1},{name:'Perfect 4th',semi:5,tier:1},
+{name:'Tritone',semi:6,tier:2},{name:'Perfect 5th',semi:7,tier:1},{name:'Minor 6th',semi:8,tier:2},
+{name:'Major 6th',semi:9,tier:2},{name:'Minor 7th',semi:10,tier:3},{name:'Major 7th',semi:11,tier:3},
+{name:'Octave',semi:12,tier:2}
+];
+const CHORDS=[
+{name:'Major',semis:[0,4,7],tier:1},{name:'Minor',semis:[0,3,7],tier:1},
+{name:'Diminished',semis:[0,3,6],tier:2},{name:'Augmented',semis:[0,4,8],tier:2},
+{name:'Dominant 7',semis:[0,4,7,10],tier:3},{name:'Major 7',semis:[0,4,7,11],tier:3},
+{name:'Minor 7',semis:[0,3,7,10],tier:3},{name:'Half-diminished 7',semis:[0,3,6,10],tier:4}
+];
+const $=id=>document.getElementById(id);
+const STORAGE_KEY='earTrainerPrototypeV1'; // Exactly the same as the original app.
+let state=loadState(),current=null,answered=false;
+let audioCtx=null,pianoSampler=null,pianoReady=false,pianoLoadFailed=false;
+const PITCHES=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const LETTERS=['C','D','E','F','G','A','B'];
+const NATURAL_PITCH={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function loadState(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');return {correct:0,asked:0,streak:0,skill:{},history:[],...s,skill:s.skill||{},history:Array.isArray(s.history)?s.history:[]}}catch{return {correct:0,asked:0,streak:0,skill:{},history:[]}}}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}}
+function keyFor(mode,name){return mode+':'+name}
+function getSkill(mode,item){return state.skill[keyFor(mode,item.name)]||{seen:0,correct:0}}
+function proficiency(mode,item){const s=getSkill(mode,item);return (s.correct+2)/(s.seen+4)}
+function currentTier(){if(state.asked<8)return 1;const a=state.asked?state.correct/state.asked:0;if(state.asked>=45&&a>=.82)return 4;if(state.asked>=25&&a>=.78)return 3;if(state.asked>=12&&a>=.72)return 2;return 1}
+function eligibleItems(mode){const all=mode==='interval'?INTERVALS:CHORDS;if(mode==='chord'&&$('chordLevel').value!=='auto'){const mx={basic:1,triads:2,sevenths:3,full:4}[$('chordLevel').value]||1;return all.filter(x=>x.tier<=mx)}return all.filter(x=>x.tier<=currentTier())}
+function weightedPick(mode,items){let weights=items.map(i=>(.35+(1-proficiency(mode,i))*1.8)*(getSkill(mode,i).seen?1:1.7)),r=Math.random()*weights.reduce((a,b)=>a+b,0);for(let j=0;j<items.length;j++){r-=weights[j];if(r<=0)return items[j]}return items.at(-1)}
+function midiFreq(m){return 440*Math.pow(2,(m-69)/12)}
+function midiName(m){return PITCHES[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+// Convert root-position chord intervals into the actual ascending notes heard in a chosen inversion.
+function chordNotes(item,root,inversion){const a=item.semis.map(s=>root+s);if(a.length!==3)return a;const k=Math.max(0,Math.min(2,inversion||0));return a.slice(k).concat(a.slice(0,k).map(m=>m+12))}
+function inversionLabel(k){return ['root position','first inversion','second inversion'][k]||'root position'}
+// Spell chord tones as thirds above the chord root (e.g. Db–F–Ab rather than Db–F–G#).
+function spelledChordTones(item,root){
+ const rootSpelling=PITCHES[root%12],start=LETTERS.indexOf(rootSpelling[0]);
+ return item.semis.map((semi,i)=>{
+  const letter=LETTERS[(start+2*i)%7],pitch=(root+semi)%12;
+  let delta=(pitch-NATURAL_PITCH[letter]+12)%12;
+  if(delta>6)delta-=12;
+  const accidental=delta===1?'♯':delta===-1?'♭':delta===2?'𝄪':delta===-2?'𝄫':'';
+  return letter+accidental;
+ });
+}
+function voicedNoteNames(item,root,inversion){
+ const names=spelledChordTones(item,root);
+ if(names.length!==3)return names;
+ return names.slice(inversion).concat(names.slice(0,inversion));
+}
+function initialisePiano(){if(!window.Tone){pianoLoadFailed=true;return}try{pianoSampler=new Tone.Sampler({urls:{C3:'C3.mp3','D#3':'Ds3.mp3','F#3':'Fs3.mp3',A3:'A3.mp3',C4:'C4.mp3','D#4':'Ds4.mp3','F#4':'Fs4.mp3',A4:'A4.mp3',C5:'C5.mp3','D#5':'Ds5.mp3','F#5':'Fs5.mp3',A5:'A5.mp3',C6:'C6.mp3'},release:1.1,baseUrl:'https://tonejs.github.io/audio/salamander/',onload:()=>{pianoReady=true;$('audioMessage').textContent='Salamander piano samples ready.'},onerror:()=>{pianoLoadFailed=true}}).toDestination()}catch{pianoLoadFailed=true}}
+function ensureAudio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}if(audioCtx?.state==='suspended')audioCtx.resume()}
+function pluck(m,when,duration=.7,gain=.13){if(!audioCtx)return;const osc=audioCtx.createOscillator(),amp=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();osc.type='triangle';osc.frequency.setValueAtTime(midiFreq(m),when);filter.type='lowpass';filter.frequency.value=2400;amp.gain.setValueAtTime(.0001,when);amp.gain.exponentialRampToValueAtTime(gain,when+.012);amp.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(filter);filter.connect(amp);amp.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.05)}
+async function playMidiEvents(events){ensureAudio();if(window.Tone){try{await Tone.start()}catch{}}if(pianoReady&&pianoSampler){const t=Tone.now()+.06;for(const e of events){pianoSampler.triggerAttackRelease(Tone.Frequency(e.m,'midi').toNote(),e.d,t+e.t,e.v??.7)}return}if(!audioCtx){$('audioMessage').textContent='This browser does not support audio playback.';return}const t=audioCtx.currentTime+.06;for(const e of events)pluck(e.m,t+e.t,e.d,Math.min(.17,(e.v??.7)*.14));if(!pianoReady&&!pianoLoadFailed)$('audioMessage').textContent='Using synthesised piano while samples load.'}
+function chordEvents(notes,separate=false){return notes.map((m,i)=>({m,t:separate?i*.62:0,d:separate?.54:1.35,v:separate?.83:.7}))}
+function playCurrent(){if(!current)return;if(current.mode==='chord'){playMidiEvents(chordEvents(current.notes));return}const a=current.root,b=a+current.item.semi,p=current.presentation;let events=p==='harmonic'?[{m:a,t:0,d:1.25},{m:b,t:0,d:1.25}]:p==='descending'?[{m:b,t:0,d:.95},{m:a,t:.75,d:.95}]:[{m:a,t:0,d:.95},{m:b,t:.75,d:.95}];playMidiEvents(events)}
+function playSeparate(){if(current?.mode!=='chord')return;playMidiEvents(chordEvents(current.notes,true))}
+function playFeedback(ok){const notes=ok?[[76,0],[83,.08],[88,.16],[95,.24]]:[[64,0],[61,.13],[57,.26]];playMidiEvents(notes.map(([m,t])=>({m,t,d:.35,v:.43})))}
+function intervalRootMode(){const selected=$('rootMode').value;if(selected!=='auto')return selected;const seen=Object.entries(state.skill).filter(([k])=>k.startsWith('interval:')).reduce((n,[,s])=>n+(s.seen||0),0);return seen<12?'fixed':seen<30?'small':seen<60?'medium':'full'}
+function chooseIntervalRoot(item){const mode=intervalRootMode(),mx=72-item.semi;if(mode==='fixed')return Math.min(60,mx);const a=mode==='small'?[60,62,64]:mode==='medium'?[60,62,64,65,67,69,71]:Array.from({length:mx-47},(_,i)=>48+i);const choices=a.filter(n=>n<=mx);return choices[Math.floor(Math.random()*choices.length)]}
+function chooseInversion(item){if(item.semis.length!==3)return 0;const p=$('inversions').value;return p==='first'?1:p==='second'?2:p==='random'?Math.floor(Math.random()*3):0}
+function newQuestion(){const mode=$('mode').value,item=weightedPick(mode,eligibleItems(mode));if(!item)return;const root=mode==='interval'?chooseIntervalRoot(item):48+Math.floor(Math.random()*13);const inversion=mode==='chord'?chooseInversion(item):0;current={mode,item,root,inversion,notes:mode==='chord'?chordNotes(item,root,inversion):[],presentation:$('presentation').value};answered=false;$('status').textContent=mode==='chord'?'Listen, identify the chord, and try singing its notes.':'Listen, then choose your answer.';$('status').className='status';$('replayBtn').disabled=false;$('revealBtn').disabled=false;$('singBtn').disabled=mode!=='chord';$('againBtn').disabled=mode!=='chord';$('noteAnswer').hidden=true;buildChoices(mode);playCurrent();render()}
+function buildChoices(mode){const box=$('choices');box.innerHTML='';for(const item of eligibleItems(mode)){const btn=document.createElement('button');btn.className='choice';btn.textContent=item.name;btn.onclick=()=>answer(item,btn);box.appendChild(btn)}}
+function updateState(isCorrect,isReveal){state.asked++;if(isCorrect){state.correct++;state.streak++}else{state.streak=0}state.history.push({correct:isCorrect?1:0,mode:current.mode,item:current.item.name,ts:Date.now()});const k=keyFor(current.mode,current.item.name),s=state.skill[k]||{seen:0,correct:0};s.seen++;if(isCorrect)s.correct++;state.skill[k]=s;saveState()}
+function finishChoices(selected){for(const b of document.querySelectorAll('.choice')){if(b.textContent===current.item.name)b.classList.add('correct');if(b===selected&&b.textContent!==current.item.name)b.classList.add('wrong');b.disabled=true}}
+function revealNotes(){if(current?.mode!=='chord')return;const notes=voicedNoteNames(current.item,current.root,current.inversion).join(' – '),rootName=PITCHES[current.root%12],suffix=current.item.semis.length===3?' · '+inversionLabel(current.inversion):' · root position';$('noteAnswer').textContent=rootName+' '+current.item.name+suffix+'  |  Sounding notes (low → high): '+notes;$('noteAnswer').hidden=false}
+function answer(item,btn){if(!current||answered)return;answered=true;const correct=item.name===current.item.name;updateState(correct,false);finishChoices(btn);const status=$('status');status.className='status '+(correct?'good':'bad');status.textContent=correct?'Correct.':'You chose '+item.name+'. Correct answer: '+current.item.name+'.';playFeedback(correct);revealNotes();render()}
+function reveal(){if(!current||answered)return;answered=true;updateState(false,true);finishChoices(null);$('status').className='status';$('status').textContent='Answer: '+current.item.name+'.';revealNotes();render()}
+function resetStats(){if(!confirm('Reset all saved scores, progress history, and skill estimates?'))return;try{localStorage.removeItem(STORAGE_KEY)}catch{}state={correct:0,asked:0,streak:0,skill:{},history:[]};saveState();clearQuestion('Statistics reset. Press “New question” to begin.');render()}
+function clearQuestion(message){current=null;answered=false;$('choices').innerHTML='';$('status').textContent=message;$('status').className='status';$('replayBtn').disabled=true;$('revealBtn').disabled=true;$('singBtn').disabled=true;$('againBtn').disabled=true;$('noteAnswer').hidden=true}
+function rollingSeries(n){const result=[],h=state.history||[];let sum=0;for(let i=0;i<h.length;i++){sum+=h[i].correct;if(i>=n)sum-=h[i-n].correct;result.push({x:i+1,pct:100*sum/Math.min(n,i+1)})}return result}
+function drawProgressChart(){const c=$('progressChart');if($('chartPanel').hidden)return;const ctx=c.getContext('2d'),dpr=window.devicePixelRatio||1,cssW=Math.max(260,c.clientWidth||600),cssH=260;c.width=Math.floor(cssW*dpr);c.height=Math.floor(cssH*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);const win=Number($('rollingWindow').value),d=rollingSeries(win);if(!d.length){$('chartEmpty').hidden=false;return}$('chartEmpty').hidden=true;const left=42,right=14,top=20,bottom=32,w=cssW-left-right,h=cssH-top-bottom,dark=window.matchMedia('(prefers-color-scheme: dark)').matches;ctx.font='12px system-ui';ctx.lineWidth=1;ctx.strokeStyle=dark?'#444':'#ddd';for(const v of [0,25,50,75,100]){const y=top+h-v/100*h;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+w,y);ctx.stroke();ctx.fillStyle=dark?'#aaa':'#666';ctx.fillText(v+'%',6,y+4)}ctx.fillStyle=dark?'#eee':'#222';ctx.fillText('1',left,cssH-10);ctx.fillText(String(d.length),left+w-18,cssH-10);ctx.beginPath();d.forEach((p,i)=>{const x=left+(p.x-1)/Math.max(1,d.length-1)*w,y=top+h-p.pct/100*h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.lineWidth=2;ctx.strokeStyle=dark?'#eee':'#222';ctx.stroke();ctx.font='600 12px system-ui';ctx.fillText('Rolling accuracy ('+win+')',left,13)}
+function render(){const mode=$('mode').value;$('score').textContent=state.correct;$('asked').textContent=state.asked;$('pct').textContent=state.asked?Math.round(100*state.correct/state.asked)+'%':'–';$('streak').textContent=state.streak;$('presentation').disabled=mode==='chord';$('rootMode').disabled=mode==='chord';$('chordLevel').disabled=mode!=='chord';$('inversions').disabled=mode!=='chord';$('singPanel').hidden=mode!=='chord';const skills=$('skills');skills.innerHTML='';for(const item of eligibleItems(mode)){const s=getSkill(mode,item),p=proficiency(mode,item),r=document.createElement('div');r.className='skill-row';const name=document.createElement('span');name.textContent=item.name;const pct=document.createElement('span');pct.textContent=s.seen?Math.round(100*s.correct/s.seen)+'%':'new';const bar=document.createElement('span'),fill=document.createElement('span');bar.className='bar';fill.style.width=Math.round(100*p)+'%';bar.appendChild(fill);r.append(name,pct,bar);skills.appendChild(r)}drawProgressChart()}
+$('newBtn').addEventListener('click',newQuestion);$('replayBtn').addEventListener('click',playCurrent);$('againBtn').addEventListener('click',playCurrent);$('singBtn').addEventListener('click',playSeparate);$('revealBtn').addEventListener('click',reveal);$('resetBtn').addEventListener('click',resetStats);
+$('chartBtn').addEventListener('click',()=>{const p=$('chartPanel');p.hidden=!p.hidden;$('chartBtn').textContent=p.hidden?'Show progress':'Hide progress';if(!p.hidden)drawProgressChart()});$('rollingWindow').addEventListener('change',drawProgressChart);
+for(const id of ['mode','rootMode','chordLevel','inversions']){$(id).addEventListener('change',()=>{clearQuestion('Setting changed. Press “New question” to continue.');render()})}
+window.addEventListener('resize',drawProgressChart);initialisePiano();render();
+</script>
+</body>
+</html>
